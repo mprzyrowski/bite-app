@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f1117">
+<title>Bite</title>
+<link rel="manifest" <link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #222534;
+    --border: #2e3147;
+    --accent: #7c6af7;
+    --accent2: #4ecdc4;
+    --accent3: #ff6b6b;
+    --text: #f0f0f8;
+    --text2: #8b8fa8;
+    --text3: #555870;
+    --success: #4ecdc4;
+    --warn: #ffd166;
+    --danger: #ff6b6b;
+    --radius: 16px;
+    --radius-sm: 10px;
+    --font: 'Space Grotesk', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: var(--font); }
+  
+  /* ─── SCREENS ─── */
+  .screen { display: none; flex-direction: column; height: 100dvh; overflow: hidden; }
+  .screen.active { display: flex; }
+  
+  /* ─── ONBOARDING ─── */
+  #screen-onboard {
+    justify-content: center; align-items: center;
+    background: radial-gradient(ellipse at 50% -20%, #2d1f6e 0%, var(--bg) 60%);
+    padding: 2rem;
+  }
+  .onboard-logo { font-size: 3rem; font-weight: 700; letter-spacing: -2px; margin-bottom: 0.25rem; }
+  .onboard-logo span { color: var(--accent); }
+  .onboard-sub { color: var(--text2); font-size: 0.85rem; margin-bottom: 3rem; text-align: center; }
+  .onboard-form { width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 1rem; }
+  .field-label { font-size: 0.75rem; color: var(--text2); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+  .field-group { display: flex; flex-direction: column; }
+  .field-row { display: flex; gap: 0.75rem; }
+  input[type=number], input[type=text], input[type=password] {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 1rem;
+    padding: 0.75rem 1rem;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input:focus { border-color: var(--accent); }
+  input::placeholder { color: var(--text3); }
+  .btn-primary {
+    background: var(--accent);
+    border: none; border-radius: var(--radius-sm);
+    color: #fff; font-family: var(--font); font-size: 1rem; font-weight: 600;
+    padding: 0.9rem; cursor: pointer; transition: opacity 0.2s, transform 0.1s;
+    margin-top: 0.5rem;
+  }
+  .btn-primary:active { opacity: 0.85; transform: scale(0.98); }
+  .api-hint { font-size: 0.72rem; color: var(--text3); text-align: center; line-height: 1.5; margin-top: 0.5rem; }
+  .api-hint a { color: var(--accent); }
+
+  /* ─── MAIN LAYOUT ─── */
+  #screen-main { background: var(--bg); }
+  .top-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1rem 1.25rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .top-bar-title { font-size: 1.15rem; font-weight: 600; }
+  .top-bar-date { font-size: 0.75rem; color: var(--text2); }
+  .icon-btn {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; color: var(--text2); cursor: pointer;
+    width: 38px; height: 38px; display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem; transition: color 0.2s, background 0.2s;
+  }
+  .icon-btn:active { background: var(--surface2); color: var(--text); }
+  
+  /* ─── DAILY SUMMARY RING ─── */
+  .summary-card {
+    margin: 1rem 1.25rem;
+    background: var(--surface);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    padding: 1rem 1.25rem;
+    flex-shrink: 0;
+  }
+  .summary-top { display: flex; align-items: center; gap: 1.25rem; }
+  .ring-wrap { position: relative; width: 90px; height: 90px; flex-shrink: 0; }
+  .ring-wrap svg { transform: rotate(-90deg); }
+  .ring-center {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .ring-kcal { font-size: 1.15rem; font-weight: 700; line-height: 1; }
+  .ring-label { font-size: 0.6rem; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; }
+  .summary-stats { flex: 1; display: flex; flex-direction: column; gap: 0.5rem; }
+  .stat-row { display: flex; justify-content: space-between; align-items: center; }
+  .stat-name { font-size: 0.78rem; color: var(--text2); }
+  .stat-vals { display: flex; align-items: baseline; gap: 4px; }
+  .stat-current { font-size: 0.95rem; font-weight: 600; }
+  .stat-limit { font-size: 0.75rem; color: var(--text3); }
+  .stat-bar { width: 100%; height: 4px; background: var(--surface2); border-radius: 99px; margin-top: 2px; }
+  .stat-bar-fill { height: 100%; border-radius: 99px; transition: width 0.5s ease; }
+  .summary-bottom { margin-top: 0.85rem; padding-top: 0.85rem; border-top: 1px solid var(--border); display: flex; gap: 0.75rem; }
+  .remain-chip {
+    flex: 1; background: var(--surface2); border-radius: var(--radius-sm);
+    padding: 0.5rem 0.75rem; text-align: center;
+  }
+  .remain-chip .val { font-size: 1rem; font-weight: 600; font-family: var(--mono); }
+  .remain-chip .lbl { font-size: 0.65rem; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; }
+
+  /* ─── MEALS LIST ─── */
+  .meals-header { 
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 0 1.25rem; margin-bottom: 0.5rem; flex-shrink: 0;
+  }
+  .meals-header-title { font-size: 0.8rem; color: var(--text2); text-transform: uppercase; letter-spacing: 1px; }
+  .meals-scroll { flex: 1; overflow-y: auto; padding: 0 1.25rem 1rem; }
+  .meals-scroll::-webkit-scrollbar { width: 0; }
+  .meal-item {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 0.85rem 1rem;
+    margin-bottom: 0.6rem; display: flex; align-items: center; gap: 0.75rem;
+    animation: fadeIn 0.3s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .meal-icon {
+    width: 40px; height: 40px; border-radius: 10px;
+    background: var(--surface2); display: flex; align-items: center;
+    justify-content: center; font-size: 1.3rem; flex-shrink: 0;
+  }
+  .meal-info { flex: 1; min-width: 0; }
+  .meal-name { font-size: 0.9rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .meal-time { font-size: 0.7rem; color: var(--text3); }
+  .meal-macros { text-align: right; flex-shrink: 0; }
+  .meal-kcal { font-size: 0.9rem; font-weight: 600; color: var(--accent); font-family: var(--mono); }
+  .meal-protein { font-size: 0.7rem; color: var(--text2); }
+  .empty-state { text-align: center; padding: 3rem 1rem; color: var(--text3); }
+  .empty-icon { font-size: 2.5rem; margin-bottom: 0.75rem; }
+  .empty-text { font-size: 0.85rem; }
+
+  /* ─── BOTTOM NAV ─── */
+  .bottom-nav {
+    display: flex; border-top: 1px solid var(--border);
+    padding-bottom: env(safe-area-inset-bottom, 0.5rem);
+    flex-shrink: 0;
+  }
+  .nav-btn {
+    flex: 1; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 3px; padding: 0.65rem;
+    background: none; border: none; cursor: pointer; color: var(--text3);
+    font-family: var(--font); font-size: 0.65rem; transition: color 0.2s;
+  }
+  .nav-btn svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .nav-btn.active { color: var(--accent); }
+  .nav-btn-add {
+    flex: 1; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 3px; padding: 0.5rem;
+    background: none; border: none; cursor: pointer; color: var(--text3);
+    font-family: var(--font); font-size: 0.65rem;
+  }
+  .nav-btn-add-inner {
+    width: 48px; height: 48px; border-radius: 50%;
+    background: var(--accent); display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 20px rgba(124,106,247,0.5);
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .nav-btn-add:active .nav-btn-add-inner { transform: scale(0.92); box-shadow: 0 2px 10px rgba(124,106,247,0.3); }
+  .nav-btn-add svg { width: 24px; height: 24px; stroke: #fff; fill: none; stroke-width: 2.5; stroke-linecap: round; }
+
+  /* ─── ADD MEAL SHEET ─── */
+  .sheet-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+    z-index: 100; display: none; align-items: flex-end;
+    backdrop-filter: blur(4px);
+  }
+  .sheet-overlay.open { display: flex; }
+  .sheet {
+    width: 100%; background: var(--surface); border-radius: 20px 20px 0 0;
+    border-top: 1px solid var(--border); padding: 0 1.25rem;
+    padding-bottom: env(safe-area-inset-bottom, 1rem);
+    max-height: 92dvh; display: flex; flex-direction: column;
+    animation: slideUp 0.32s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .sheet-handle { width: 40px; height: 4px; background: var(--border); border-radius: 99px; margin: 0.85rem auto 1rem; flex-shrink: 0; }
+  .sheet-title { font-size: 1.1rem; font-weight: 600; margin-bottom: 1rem; flex-shrink: 0; }
+  .sheet-tabs { display: flex; gap: 0.5rem; margin-bottom: 1rem; flex-shrink: 0; }
+  .tab-btn {
+    flex: 1; padding: 0.6rem; border-radius: var(--radius-sm);
+    border: 1px solid var(--border); background: var(--surface2);
+    color: var(--text2); font-family: var(--font); font-size: 0.82rem;
+    cursor: pointer; transition: all 0.2s; display: flex; align-items: center;
+    justify-content: center; gap: 6px;
+  }
+  .tab-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .tab-btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; }
+  .tab-content { display: none; flex-direction: column; gap: 0.75rem; flex: 1; overflow-y: auto; }
+  .tab-content.active { display: flex; }
+  textarea {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); color: var(--text);
+    font-family: var(--font); font-size: 0.95rem;
+    padding: 0.85rem 1rem; resize: none; outline: none;
+    transition: border-color 0.2s; min-height: 100px;
+  }
+  textarea:focus { border-color: var(--accent); }
+  textarea::placeholder { color: var(--text3); }
+  .upload-zone {
+    border: 2px dashed var(--border); border-radius: var(--radius-sm);
+    padding: 2rem 1rem; text-align: center; cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    display: flex; flex-direction: column; align-items: center; gap: 0.75rem;
+  }
+  .upload-zone:active { border-color: var(--accent); background: rgba(124,106,247,0.05); }
+  .upload-zone svg { width: 32px; height: 32px; stroke: var(--text3); fill: none; stroke-width: 1.5; stroke-linecap: round; }
+  .upload-zone-text { font-size: 0.85rem; color: var(--text2); }
+  .upload-zone-sub { font-size: 0.75rem; color: var(--text3); }
+  .photo-preview { width: 100%; border-radius: var(--radius-sm); max-height: 200px; object-fit: cover; display: none; }
+  .result-box {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 1rem; display: none;
+    animation: fadeIn 0.3s ease;
+  }
+  .result-box.show { display: block; }
+  .result-title { font-size: 0.7rem; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 0.5rem; }
+  .result-macros { display: flex; gap: 1rem; margin-bottom: 0.75rem; }
+  .result-macro { flex: 1; }
+  .result-macro-val { font-size: 1.5rem; font-weight: 700; font-family: var(--mono); }
+  .result-macro-lbl { font-size: 0.7rem; color: var(--text2); }
+  .result-desc { font-size: 0.8rem; color: var(--text2); line-height: 1.5; }
+  .btn-confirm {
+    background: var(--success); border: none; border-radius: var(--radius-sm);
+    color: #0d1a19; font-family: var(--font); font-size: 0.95rem; font-weight: 700;
+    padding: 0.85rem; cursor: pointer; margin-top: 0.25rem;
+    transition: opacity 0.2s; display: none;
+  }
+  .btn-confirm.show { display: block; }
+  .btn-confirm:active { opacity: 0.85; }
+  .loading-row { display: flex; align-items: center; gap: 0.75rem; padding: 1rem; display: none; }
+  .loading-row.show { display: flex; }
+  .spinner {
+    width: 24px; height: 24px; border: 2.5px solid var(--border);
+    border-top-color: var(--accent); border-radius: 50%;
+    animation: spin 0.7s linear infinite; flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { font-size: 0.85rem; color: var(--text2); }
+  .btn-analyze {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); color: var(--text);
+    font-family: var(--font); font-size: 0.95rem; font-weight: 500;
+    padding: 0.85rem; cursor: pointer; transition: border-color 0.2s, background 0.2s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn-analyze svg { width: 18px; height: 18px; stroke: var(--accent); fill: none; stroke-width: 2; stroke-linecap: round; }
+  .btn-analyze:active { background: #2a2d40; border-color: var(--accent); }
+
+  /* ─── REPORT SCREEN ─── */
+  #screen-report { background: var(--bg); overflow-y: auto; }
+  .report-header { padding: 1.25rem; border-bottom: 1px solid var(--border); flex-shrink: 0; display: flex; align-items: center; gap: 0.75rem; }
+  .report-back { background: none; border: none; color: var(--text2); cursor: pointer; padding: 4px; }
+  .report-back svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .report-content { padding: 1.25rem; }
+  .report-section { margin-bottom: 1.5rem; }
+  .report-section-title { font-size: 0.72rem; color: var(--text2); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 0.75rem; }
+  .report-big { font-size: 3rem; font-weight: 700; font-family: var(--mono); line-height: 1; }
+  .report-big-sub { font-size: 0.85rem; color: var(--text2); margin-top: 4px; }
+  .report-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+  .report-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 0.85rem 1rem;
+  }
+  .report-card-val { font-size: 1.5rem; font-weight: 700; font-family: var(--mono); }
+  .report-card-lbl { font-size: 0.72rem; color: var(--text2); margin-top: 2px; }
+  .ai-report-box {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 1.15rem;
+    font-size: 0.875rem; line-height: 1.65; color: var(--text2);
+    white-space: pre-line;
+  }
+  .btn-gen-report {
+    background: linear-gradient(135deg, var(--accent) 0%, #5b4fd4 100%);
+    border: none; border-radius: var(--radius-sm);
+    color: #fff; font-family: var(--font); font-size: 0.95rem; font-weight: 600;
+    padding: 0.9rem; cursor: pointer; width: 100%; margin-bottom: 1rem;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    box-shadow: 0 4px 20px rgba(124,106,247,0.3);
+    transition: opacity 0.2s;
+  }
+  .btn-gen-report:active { opacity: 0.85; }
+  .btn-gen-report svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; }
+
+  /* ─── SETTINGS SCREEN ─── */
+  #screen-settings { background: var(--bg); overflow-y: auto; }
+  .settings-header { padding: 1.25rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 0.75rem; }
+  .settings-content { padding: 1.25rem; display: flex; flex-direction: column; gap: 1rem; }
+  .settings-group { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .settings-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0.9rem 1.1rem; border-bottom: 1px solid var(--border);
+  }
+  .settings-row:last-child { border-bottom: none; }
+  .settings-row-label { font-size: 0.9rem; }
+  .settings-row-val { font-size: 0.9rem; color: var(--text2); font-family: var(--mono); }
+  .settings-input { background: transparent; border: none; color: var(--text); font-family: var(--mono); font-size: 0.9rem; text-align: right; width: 100px; outline: none; }
+  .btn-save-settings {
+    background: var(--accent); border: none; border-radius: var(--radius-sm);
+    color: #fff; font-family: var(--font); font-size: 0.95rem; font-weight: 600;
+    padding: 0.9rem; cursor: pointer; transition: opacity 0.2s;
+  }
+  .btn-save-settings:active { opacity: 0.85; }
+  .danger-btn {
+    background: rgba(255,107,107,0.1); border: 1px solid rgba(255,107,107,0.3);
+    border-radius: var(--radius-sm); color: var(--danger);
+    font-family: var(--font); font-size: 0.85rem; padding: 0.75rem;
+    cursor: pointer; text-align: center;
+  }
+  .toast {
+    position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%);
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 99px; padding: 0.6rem 1.25rem;
+    font-size: 0.82rem; color: var(--text); z-index: 999;
+    animation: toastIn 0.3s ease, toastOut 0.3s ease 2.2s forwards; white-space: nowrap;
+  }
+  @keyframes toastIn { from { opacity:0; transform: translateX(-50%) translateY(10px); } to { opacity:1; transform: translateX(-50%) translateY(0); } }
+  @keyframes toastOut { to { opacity:0; } }
+  .api-status { display: flex; align-items: center; gap: 6px; font-size: 0.75rem; }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text3); }
+  .status-dot.ok { background: var(--success); }
+  .status-dot.err { background: var(--danger); }
+
+  .cam-btn {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); color: var(--text);
+    font-family: var(--font); font-size: 0.82rem; padding: 0.65rem 1rem;
+    cursor: pointer; display: flex; align-items: center; gap: 6px;
+    justify-content: center;
+  }
+  .cam-btn svg { width: 16px; height: 16px; stroke: var(--accent2); fill: none; stroke-width: 2; stroke-linecap: round; }
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════
+     ONBOARDING
+════════════════════════════════════════ -->
+<div id="screen-onboard" class="screen">
+  <div style="display:flex;flex-direction:column;align-items:center;margin-bottom:0.25rem">
+    <svg width="80" height="80" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg" style="margin-bottom:0.85rem;filter:drop-shadow(0 4px 16px rgba(200,129,58,0.35))">
+      <defs>
+        <clipPath id="bite-clip">
+          <path d="M0 0 H80 V80 H0 Z M53 2 Q80 2 80 28 Q64 20 53 2 Z"/>
+        </clipPath>
+      </defs>
+      <circle cx="38" cy="42" r="33" fill="#b87333" clip-path="url(#bite-clip)"/>
+      <circle cx="38" cy="42" r="33" fill="#c8813a" clip-path="url(#bite-clip)" opacity="0.85"/>
+      <ellipse cx="28" cy="31" rx="16" ry="9" fill="#d9943f" opacity="0.45" clip-path="url(#bite-clip)"/>
+      <path d="M49 8 Q64 11 70 26" stroke="#e8a85a" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+      <ellipse cx="28" cy="36" rx="5" ry="3.8" fill="#4a2810" transform="rotate(-18 28 36)"/>
+      <ellipse cx="44" cy="50" rx="4.5" ry="3.3" fill="#4a2810" transform="rotate(12 44 50)"/>
+      <ellipse cx="22" cy="52" rx="4" ry="3" fill="#4a2810" transform="rotate(-10 22 52)"/>
+      <ellipse cx="42" cy="28" rx="4" ry="3" fill="#4a2810" transform="rotate(22 42 28)"/>
+      <ellipse cx="52" cy="42" rx="3.5" ry="2.8" fill="#4a2810" transform="rotate(-6 52 42)"/>
+      <ellipse cx="32" cy="62" rx="4" ry="3" fill="#4a2810" transform="rotate(14 32 62)"/>
+      <ellipse cx="18" cy="38" rx="3.2" ry="2.5" fill="#4a2810" transform="rotate(5 18 38)"/>
+      <circle cx="61" cy="6" r="3" fill="#c8813a" opacity="0.95"/>
+      <circle cx="70" cy="15" r="2.2" fill="#c8813a" opacity="0.75"/>
+      <circle cx="65" cy="3" r="1.6" fill="#d9943f" opacity="0.65"/>
+      <circle cx="75" cy="23" r="1.5" fill="#c8813a" opacity="0.55"/>
+      <circle cx="57" cy="11" r="1.3" fill="#d9943f" opacity="0.5"/>
+    </svg>
+    <div class="onboard-logo" style="font-size:3rem;letter-spacing:-2px;margin-bottom:0">Bite</div>
+  </div>
+  <div class="onboard-sub">Inteligentny tracker kalorii i białka z AI</div>
+  <div class="onboard-form">
+    <div class="field-row">
+      <div class="field-group" style="flex:1">
+        <div class="field-label">Waga (kg)</div>
+        <input type="number" id="ob-weight" placeholder="75" min="30" max="300">
+      </div>
+      <div class="field-group" style="flex:1">
+        <div class="field-label">Płeć</div>
+        <select id="ob-gender" style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:var(--font);font-size:1rem;padding:0.75rem 1rem;width:100%;outline:none;appearance:none">
+          <option value="M">Mężczyzna</option>
+          <option value="F">Kobieta</option>
+        </select>
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field-group" style="flex:1">
+        <div class="field-label">Limit kalorii/dzień</div>
+        <input type="number" id="ob-kcal" placeholder="2200" min="500" max="6000">
+      </div>
+      <div class="field-group" style="flex:1">
+        <div class="field-label">Cel białko (g)</div>
+        <input type="number" id="ob-protein" placeholder="160" min="20" max="500">
+      </div>
+    </div>
+    <div class="field-group">
+      <div class="field-label">Klucz Gemini API</div>
+      <input type="password" id="ob-apikey" placeholder="AIza...">
+    </div>
+    <button class="btn-primary" onclick="completeOnboarding()">Zaczynamy →</button>
+    <div class="api-hint">
+      Klucz API pobierzesz bezpłatnie na <a href="https://aistudio.google.com/app/apikey">aistudio.google.com</a><br>
+      Dane przechowywane są tylko lokalnie na Twoim urządzeniu.
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     MAIN DASHBOARD
+════════════════════════════════════════ -->
+<div id="screen-main" class="screen">
+  <div class="top-bar">
+    <div>
+      <div class="top-bar-title" style="display:flex;align-items:center;gap:7px">
+        <svg width="22" height="22" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs><clipPath id="bite2"><path d="M0 0 H80 V80 H0 Z M53 2 Q80 2 80 28 Q64 20 53 2 Z"/></clipPath></defs>
+          <circle cx="38" cy="42" r="33" fill="#c8813a" clip-path="url(#bite2)"/>
+          <ellipse cx="28" cy="36" rx="5" ry="3.8" fill="#4a2810" transform="rotate(-18 28 36)"/>
+          <ellipse cx="44" cy="50" rx="4.5" ry="3.3" fill="#4a2810" transform="rotate(12 44 50)"/>
+          <ellipse cx="22" cy="52" rx="4" ry="3" fill="#4a2810" transform="rotate(-10 22 52)"/>
+          <ellipse cx="42" cy="28" rx="4" ry="3" fill="#4a2810" transform="rotate(22 42 28)"/>
+          <ellipse cx="52" cy="42" rx="3.5" ry="2.8" fill="#4a2810" transform="rotate(-6 52 42)"/>
+          <circle cx="61" cy="6" r="3" fill="#c8813a" opacity="0.9"/>
+          <circle cx="70" cy="15" r="2.2" fill="#c8813a" opacity="0.7"/>
+          <circle cx="65" cy="3" r="1.6" fill="#d9943f" opacity="0.6"/>
+        </svg>
+        Bite
+      </div>
+      <div class="top-bar-date" id="today-date"></div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="icon-btn" onclick="showReport()" title="Raport">
+        <svg viewBox="0 0 24 24" style="width:18px;height:18px" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+      </button>
+      <button class="icon-btn" onclick="showSettings()" title="Ustawienia">
+        <svg viewBox="0 0 24 24" style="width:18px;height:18px" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Daily Ring Summary -->
+  <div class="summary-card">
+    <div class="summary-top">
+      <div class="ring-wrap">
+        <svg width="90" height="90" viewBox="0 0 90 90">
+          <circle cx="45" cy="45" r="38" fill="none" stroke="#2e3147" stroke-width="8"/>
+          <circle id="ring-kcal" cx="45" cy="45" r="38" fill="none" stroke="#7c6af7" stroke-width="8"
+            stroke-dasharray="238.76" stroke-dashoffset="238.76" stroke-linecap="round"/>
+          <circle id="ring-protein" cx="45" cy="45" r="30" fill="none" stroke="#4ecdc4" stroke-width="6" opacity="0.5"
+            stroke-dasharray="188.5" stroke-dashoffset="188.5" stroke-linecap="round"/>
+        </svg>
+        <div class="ring-center">
+          <div class="ring-kcal" id="ring-kcal-num">0</div>
+          <div class="ring-label">kcal</div>
+        </div>
+      </div>
+      <div class="summary-stats">
+        <div>
+          <div class="stat-row">
+            <span class="stat-name">🔥 Kalorie</span>
+            <span class="stat-vals">
+              <span class="stat-current" id="stat-kcal-cur" style="color:var(--accent)">0</span>
+              <span class="stat-limit" id="stat-kcal-lim">/ 2200</span>
+            </span>
+          </div>
+          <div class="stat-bar"><div class="stat-bar-fill" id="bar-kcal" style="width:0%;background:var(--accent)"></div></div>
+        </div>
+        <div>
+          <div class="stat-row">
+            <span class="stat-name">💪 Białko</span>
+            <span class="stat-vals">
+              <span class="stat-current" id="stat-protein-cur" style="color:var(--accent2)">0g</span>
+              <span class="stat-limit" id="stat-protein-lim">/ 160g</span>
+            </span>
+          </div>
+          <div class="stat-bar"><div class="stat-bar-fill" id="bar-protein" style="width:0%;background:var(--accent2)"></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="summary-bottom">
+      <div class="remain-chip">
+        <div class="val" id="remain-kcal">2200</div>
+        <div class="lbl">kcal zostało</div>
+      </div>
+      <div class="remain-chip">
+        <div class="val" id="remain-protein">160g</div>
+        <div class="lbl">białka zostało</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="meals-header">
+    <span class="meals-header-title">Posiłki dzisiaj</span>
+    <span id="meals-count" style="font-size:0.75rem;color:var(--text3)">0 wpisów</span>
+  </div>
+
+  <div class="meals-scroll" id="meals-list">
+    <div class="empty-state">
+      <div class="empty-icon">🍽️</div>
+      <div class="empty-text">Brak posiłków. Dodaj pierwszy za pomocą przycisku +</div>
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <button class="nav-btn active" onclick="showMain()">
+      <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      Dziś
+    </button>
+    <button class="nav-btn-add" onclick="openSheet()">
+      <div class="nav-btn-add-inner">
+        <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </div>
+    </button>
+    <button class="nav-btn" onclick="showReport()">
+      <svg viewBox="0 0 24 24"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+      Raport
+    </button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     ADD MEAL SHEET
+════════════════════════════════════════ -->
+<div class="sheet-overlay" id="add-sheet" onclick="closeSheetOutside(event)">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">Dodaj posiłek</div>
+    <div class="sheet-tabs">
+      <button class="tab-btn active" onclick="switchTab('text')" id="tab-text">
+        <svg viewBox="0 0 24 24"><polyline points="4 6 20 6"/><polyline points="4 12 14 12"/><polyline points="4 18 20 18"/></svg>
+        Opis
+      </button>
+      <button class="tab-btn" onclick="switchTab('photo')" id="tab-photo">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        Zdjęcie
+      </button>
+    </div>
+
+    <!-- TEXT TAB -->
+    <div class="tab-content active" id="content-text">
+      <textarea id="meal-text" placeholder="Opisz co jadłeś, np.: Pierś z kurczaka 200g, ryż 100g, brokuły 150g..."></textarea>
+      <button class="btn-analyze" onclick="analyzeText()">
+        <svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        Analizuj z Gemini AI
+      </button>
+      <div class="loading-row" id="load-text">
+        <div class="spinner"></div>
+        <div class="loading-text">Gemini analizuje Twój posiłek...</div>
+      </div>
+      <div class="result-box" id="result-text">
+        <div class="result-title">Wynik analizy</div>
+        <div class="result-macros">
+          <div class="result-macro">
+            <div class="result-macro-val" id="res-text-kcal" style="color:var(--accent)">0</div>
+            <div class="result-macro-lbl">kcal</div>
+          </div>
+          <div class="result-macro">
+            <div class="result-macro-val" id="res-text-protein" style="color:var(--accent2)">0g</div>
+            <div class="result-macro-lbl">białko</div>
+          </div>
+        </div>
+        <div class="result-desc" id="res-text-desc"></div>
+      </div>
+      <button class="btn-confirm" id="confirm-text" onclick="confirmMeal('text')">✓ Dodaj do dziennika</button>
+    </div>
+
+    <!-- PHOTO TAB -->
+    <div class="tab-content" id="content-photo">
+      <div style="display:flex;gap:0.5rem">
+        <div class="upload-zone" style="flex:1" onclick="document.getElementById('photo-input').click()">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          <div class="upload-zone-text">Wybierz zdjęcie</div>
+          <div class="upload-zone-sub">z galerii</div>
+        </div>
+        <div class="upload-zone" style="flex:1" onclick="openCamera()">
+          <svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          <div class="upload-zone-text">Zrób zdjęcie</div>
+          <div class="upload-zone-sub">aparatem</div>
+        </div>
+      </div>
+      <input type="file" id="photo-input" accept="image/*" style="display:none" onchange="handlePhoto(event)">
+      <input type="file" id="camera-input" accept="image/*" capture="environment" style="display:none" onchange="handlePhoto(event)">
+      <img id="photo-preview" class="photo-preview" alt="Podgląd zdjęcia">
+      <button class="btn-analyze" id="btn-analyze-photo" style="display:none" onclick="analyzePhoto()">
+        <svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        Analizuj zdjęcie z Gemini AI
+      </button>
+      <div class="loading-row" id="load-photo">
+        <div class="spinner"></div>
+        <div class="loading-text">Gemini rozpoznaje posiłek ze zdjęcia...</div>
+      </div>
+      <div class="result-box" id="result-photo">
+        <div class="result-title">Wynik analizy zdjęcia</div>
+        <div class="result-macros">
+          <div class="result-macro">
+            <div class="result-macro-val" id="res-photo-kcal" style="color:var(--accent)">0</div>
+            <div class="result-macro-lbl">kcal</div>
+          </div>
+          <div class="result-macro">
+            <div class="result-macro-val" id="res-photo-protein" style="color:var(--accent2)">0g</div>
+            <div class="result-macro-lbl">białko</div>
+          </div>
+        </div>
+        <div class="result-desc" id="res-photo-desc"></div>
+      </div>
+      <button class="btn-confirm" id="confirm-photo" onclick="confirmMeal('photo')">✓ Dodaj do dziennika</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     REPORT SCREEN
+════════════════════════════════════════ -->
+<div id="screen-report" class="screen">
+  <div class="report-header" style="flex-shrink:0">
+    <button class="report-back" onclick="showMain()">
+      <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <div>
+      <div style="font-size:1.1rem;font-weight:600">Raport dnia</div>
+      <div style="font-size:0.75rem;color:var(--text2)" id="report-date-lbl"></div>
+    </div>
+  </div>
+  <div class="report-content" style="flex:1;overflow-y:auto">
+    <div class="report-section">
+      <div class="report-section-title">Kalorie dzisiaj</div>
+      <div class="report-big" id="rep-kcal-big" style="color:var(--accent)">0</div>
+      <div class="report-big-sub" id="rep-kcal-sub">z 2200 kcal dziennego limitu</div>
+    </div>
+    <div class="report-grid">
+      <div class="report-card">
+        <div class="report-card-val" id="rep-protein-val" style="color:var(--accent2)">0g</div>
+        <div class="report-card-lbl">💪 Białko spożyte</div>
+      </div>
+      <div class="report-card">
+        <div class="report-card-val" id="rep-protein-target">160g</div>
+        <div class="report-card-lbl">🎯 Cel białka</div>
+      </div>
+      <div class="report-card">
+        <div class="report-card-val" id="rep-kcal-remain" style="color:var(--warn)">2200</div>
+        <div class="report-card-lbl">🔋 Kcal zostało</div>
+      </div>
+      <div class="report-card">
+        <div class="report-card-val" id="rep-meals-count">0</div>
+        <div class="report-card-lbl">🍽️ Posiłki</div>
+      </div>
+    </div>
+
+    <div class="report-section" style="margin-top:1.5rem">
+      <button class="btn-gen-report" onclick="generateAIReport()">
+        <svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        Generuj raport AI (Gemini)
+      </button>
+      <div class="loading-row" id="load-report">
+        <div class="spinner"></div>
+        <div class="loading-text">Generuję spersonalizowany raport...</div>
+      </div>
+      <div class="ai-report-box" id="ai-report-content" style="display:none"></div>
+    </div>
+
+    <div class="report-section">
+      <div class="report-section-title">Wszystkie posiłki</div>
+      <div id="report-meals-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     SETTINGS SCREEN
+════════════════════════════════════════ -->
+<div id="screen-settings" class="screen">
+  <div class="settings-header" style="flex-shrink:0">
+    <button class="report-back" onclick="showMain()">
+      <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <div style="font-size:1.1rem;font-weight:600">Ustawienia</div>
+  </div>
+  <div class="settings-content">
+    <div class="settings-group">
+      <div class="settings-row">
+        <span class="settings-row-label">⚖️ Waga</span>
+        <input type="number" class="settings-input" id="set-weight" min="30" max="300"> kg
+      </div>
+      <div class="settings-row">
+        <span class="settings-row-label">🔥 Limit kalorii</span>
+        <input type="number" class="settings-input" id="set-kcal" min="500" max="6000"> kcal
+      </div>
+      <div class="settings-row">
+        <span class="settings-row-label">💪 Cel białka</span>
+        <input type="number" class="settings-input" id="set-protein" min="20" max="500"> g
+      </div>
+    </div>
+    <div class="settings-group">
+      <div class="settings-row" style="flex-direction:column;align-items:flex-start;gap:8px">
+        <span class="settings-row-label">🔑 Gemini API Key</span>
+        <input type="password" id="set-apikey" placeholder="AIza..." style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:var(--mono);font-size:0.85rem;padding:0.65rem 0.85rem;width:100%;outline:none">
+      </div>
+      <div class="settings-row">
+        <span class="settings-row-label">Status API</span>
+        <div class="api-status">
+          <div class="status-dot" id="api-status-dot"></div>
+          <span id="api-status-text" style="font-size:0.75rem;color:var(--text2)">Sprawdzam...</span>
+        </div>
+      </div>
+    </div>
+    <button class="btn-save-settings" onclick="saveSettings()">Zapisz ustawienia</button>
+    <div class="settings-group">
+      <div class="settings-row">
+        <span class="settings-row-label" style="color:var(--text2);font-size:0.82rem">Wersja aplikacji</span>
+        <span style="font-size:0.75rem;color:var(--text3);font-family:var(--mono)">1.0.0</span>
+      </div>
+    </div>
+    <button class="danger-btn" onclick="resetDay()">🗑️ Wyczyść dzisiejsze dane</button>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+// STATE & STORAGE
+// ══════════════════════════════════════════
+const STORE_KEY = 'nutriscan_v1';
+let state = {
+  profile: null,
+  meals: [],
+  currentResult: null
+};
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) {
+      const s = JSON.parse(raw);
+      state.profile = s.profile || null;
+      const today = todayKey();
+      state.meals = (s.meals || []).filter(m => m.date === today);
+    }
+  } catch(e) {}
+}
+
+function saveToLS() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    const existing = raw ? JSON.parse(raw) : {};
+    const today = todayKey();
+    const allMeals = (existing.meals || []).filter(m => m.date !== today);
+    allMeals.push(...state.meals);
+    localStorage.setItem(STORE_KEY, JSON.stringify({
+      profile: state.profile,
+      meals: allMeals
+    }));
+  } catch(e) {}
+}
+
+function todayKey() {
+  return new Date().toISOString().slice(0,10);
+}
+
+function getProfile() { return state.profile || {}; }
+function getApiKey() { return getProfile().apiKey || ''; }
+
+// ══════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════
+loadState();
+
+window.addEventListener('DOMContentLoaded', () => {
+  if (!state.profile) {
+    show('screen-onboard');
+  } else {
+    initMain();
+    show('screen-main');
+  }
+});
+
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ══════════════════════════════════════════
+// ONBOARDING
+// ══════════════════════════════════════════
+function completeOnboarding() {
+  const weight = +document.getElementById('ob-weight').value;
+  const gender = document.getElementById('ob-gender').value;
+  const kcal = +document.getElementById('ob-kcal').value;
+  const protein = +document.getElementById('ob-protein').value;
+  const apiKey = document.getElementById('ob-apikey').value.trim();
+
+  if (!weight || !kcal || !protein || !apiKey) {
+    toast('⚠️ Wypełnij wszystkie pola');
+    return;
+  }
+  if (apiKey.length < 10) {
+    toast('⚠️ Wprowadź prawidłowy klucz API');
+    return;
+  }
+
+  state.profile = { weight, gender, kcal, protein, apiKey };
+  saveToLS();
+  initMain();
+  show('screen-main');
+}
+
+// ══════════════════════════════════════════
+// MAIN SCREEN
+// ══════════════════════════════════════════
+function initMain() {
+  const d = new Date();
+  const opts = { weekday: 'long', day: 'numeric', month: 'long' };
+  document.getElementById('today-date').textContent = d.toLocaleDateString('pl-PL', opts);
+  updateSummary();
+  renderMeals();
+}
+
+function updateSummary() {
+  const p = getProfile();
+  const totalKcal = state.meals.reduce((s,m) => s + m.kcal, 0);
+  const totalProtein = state.meals.reduce((s,m) => s + m.protein, 0);
+  const kcalPct = Math.min(totalKcal / (p.kcal||2200) * 100, 100);
+  const proteinPct = Math.min(totalProtein / (p.protein||160) * 100, 100);
+
+  document.getElementById('ring-kcal-num').textContent = totalKcal;
+  document.getElementById('stat-kcal-cur').textContent = totalKcal;
+  document.getElementById('stat-kcal-lim').textContent = '/ ' + (p.kcal||2200);
+  document.getElementById('stat-protein-cur').textContent = totalProtein + 'g';
+  document.getElementById('stat-protein-lim').textContent = '/ ' + (p.protein||160) + 'g';
+  document.getElementById('remain-kcal').textContent = Math.max(0, (p.kcal||2200) - totalKcal);
+  document.getElementById('remain-protein').textContent = Math.max(0, (p.protein||160) - totalProtein) + 'g';
+  document.getElementById('bar-kcal').style.width = kcalPct + '%';
+  document.getElementById('bar-protein').style.width = proteinPct + '%';
+
+  // SVG rings
+  const kcalCirc = 238.76, proteinCirc = 188.5;
+  document.getElementById('ring-kcal').style.strokeDashoffset = kcalCirc * (1 - kcalPct/100);
+  document.getElementById('ring-protein').style.strokeDashoffset = proteinCirc * (1 - proteinPct/100);
+  document.getElementById('meals-count').textContent = state.meals.length + ' wpisów';
+}
+
+const FOOD_EMOJIS = ['🍗','🥩','🥗','🍳','🥣','🍕','🍔','🍜','🥘','🍱','🥪','🌮','🍣','🥙','🧆'];
+
+function renderMeals() {
+  const list = document.getElementById('meals-list');
+  if (state.meals.length === 0) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-icon">🍽️</div><div class="empty-text">Brak posiłków. Dodaj pierwszy za pomocą przycisku +</div></div>`;
+    return;
+  }
+  list.innerHTML = state.meals.slice().reverse().map((m,i) => `
+    <div class="meal-item">
+      <div class="meal-icon">${m.emoji}</div>
+      <div class="meal-info">
+        <div class="meal-name">${escHtml(m.name)}</div>
+        <div class="meal-time">${m.time}</div>
+      </div>
+      <div class="meal-macros">
+        <div class="meal-kcal">${m.kcal} kcal</div>
+        <div class="meal-protein">${m.protein}g białka</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ══════════════════════════════════════════
+// SHEET
+// ══════════════════════════════════════════
+function openSheet() {
+  document.getElementById('add-sheet').classList.add('open');
+  resetSheet();
+}
+
+function closeSheet() {
+  document.getElementById('add-sheet').classList.remove('open');
+}
+
+function closeSheetOutside(e) {
+  if (e.target === document.getElementById('add-sheet')) closeSheet();
+}
+
+function resetSheet() {
+  document.getElementById('meal-text').value = '';
+  document.getElementById('result-text').classList.remove('show');
+  document.getElementById('confirm-text').classList.remove('show');
+  document.getElementById('load-text').style.display = 'none';
+  document.getElementById('result-photo').classList.remove('show');
+  document.getElementById('confirm-photo').classList.remove('show');
+  document.getElementById('load-photo').style.display = 'none';
+  document.getElementById('photo-preview').style.display = 'none';
+  document.getElementById('btn-analyze-photo').style.display = 'none';
+  state.currentResult = null;
+  state.photoBase64 = null;
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  document.getElementById('content-' + tab).classList.add('active');
+}
+
+// ══════════════════════════════════════════
+// GEMINI API CALLS
+// ══════════════════════════════════════════
+async function callGemini(messages, model='gemini-2.5-flash') {
+  const key = getApiKey();
+  if (!key) throw new Error('Brak klucza API');
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`;
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ contents: messages })
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error?.message || 'Błąd API');
+  }
+  const data = await res.json();
+  return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+}
+
+const SYSTEM_NUTRITION = `Jesteś ekspertem dietetyki. Analizuj podany posiłek i zwróć TYLKO JSON w formacie:
+{"kcal": LICZBA, "protein": LICZBA, "name": "KRÓTKA_NAZWA", "desc": "1-2 zdania opisu"}
+Gdzie kcal i protein to liczby całkowite. Nie dodawaj żadnego innego tekstu, tylko surowy JSON.`;
+
+async function analyzeText() {
+  const text = document.getElementById('meal-text').value.trim();
+  if (!text) { toast('⚠️ Opisz co jadłeś'); return; }
+
+  document.getElementById('load-text').style.display = 'flex';
+  document.getElementById('result-text').classList.remove('show');
+  document.getElementById('confirm-text').classList.remove('show');
+
+  try {
+    const resp = await callGemini([
+      { role: 'user', parts: [{ text: SYSTEM_NUTRITION + '\n\nPosiłek: ' + text }] }
+    ]);
+    const result = JSON.parse(resp.replace(/```json?/g,'').replace(/```/g,'').trim());
+    state.currentResult = { ...result, type: 'text', rawText: text };
+
+    document.getElementById('res-text-kcal').textContent = result.kcal;
+    document.getElementById('res-text-protein').textContent = result.protein + 'g';
+    document.getElementById('res-text-desc').textContent = result.desc;
+    document.getElementById('result-text').classList.add('show');
+    document.getElementById('confirm-text').classList.add('show');
+  } catch(e) {
+    toast('❌ Błąd: ' + e.message);
+  } finally {
+    document.getElementById('load-text').style.display = 'none';
+  }
+}
+
+function openCamera() {
+  document.getElementById('camera-input').click();
+}
+
+function handlePhoto(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const dataUrl = ev.target.result;
+    const base64 = dataUrl.split(',')[1];
+    state.photoBase64 = base64;
+    state.photoMime = file.type;
+    const preview = document.getElementById('photo-preview');
+    preview.src = dataUrl;
+    preview.style.display = 'block';
+    document.getElementById('btn-analyze-photo').style.display = 'flex';
+    document.getElementById('result-photo').classList.remove('show');
+    document.getElementById('confirm-photo').classList.remove('show');
+  };
+  reader.readAsDataURL(file);
+}
+
+async function analyzePhoto() {
+  if (!state.photoBase64) { toast('⚠️ Wybierz zdjęcie'); return; }
+
+  document.getElementById('load-photo').style.display = 'flex';
+  document.getElementById('result-photo').classList.remove('show');
+  document.getElementById('confirm-photo').classList.remove('show');
+
+  try {
+    const resp = await callGemini([{
+      role: 'user',
+      parts: [
+        { inlineData: { mimeType: state.photoMime || 'image/jpeg', data: state.photoBase64 } },
+        { text: SYSTEM_NUTRITION + '\n\nAnalizuj posiłek widoczny na zdjęciu.' }
+      ]
+    }]);
+    const result = JSON.parse(resp.replace(/```json?/g,'').replace(/```/g,'').trim());
+    state.currentResult = { ...result, type: 'photo' };
+
+    document.getElementById('res-photo-kcal').textContent = result.kcal;
+    document.getElementById('res-photo-protein').textContent = result.protein + 'g';
+    document.getElementById('res-photo-desc').textContent = result.desc;
+    document.getElementById('result-photo').classList.add('show');
+    document.getElementById('confirm-photo').classList.add('show');
+  } catch(e) {
+    toast('❌ Błąd: ' + e.message);
+  } finally {
+    document.getElementById('load-photo').style.display = 'none';
+  }
+}
+
+function confirmMeal(type) {
+  const r = state.currentResult;
+  if (!r) return;
+  const now = new Date();
+  const timeStr = now.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
+  const emoji = FOOD_EMOJIS[Math.floor(Math.random() * FOOD_EMOJIS.length)];
+
+  state.meals.push({
+    id: Date.now(),
+    date: todayKey(),
+    name: r.name || 'Posiłek',
+    kcal: r.kcal,
+    protein: r.protein,
+    desc: r.desc,
+    emoji,
+    time: timeStr
+  });
+  saveToLS();
+  closeSheet();
+  updateSummary();
+  renderMeals();
+
+  const p = getProfile();
+  const totalKcal = state.meals.reduce((s,m) => s + m.kcal, 0);
+  const totalProtein = state.meals.reduce((s,m) => s + m.protein, 0);
+  const remainKcal = Math.max(0, (p.kcal||2200) - totalKcal);
+  const remainProtein = Math.max(0, (p.protein||160) - totalProtein);
+  toast(`✅ ${r.kcal} kcal, ${r.protein}g białka dodano! Zostało: ${remainKcal} kcal, ${remainProtein}g białka`);
+}
+
+// ══════════════════════════════════════════
+// REPORT
+// ══════════════════════════════════════════
+function showReport() {
+  const p = getProfile();
+  const totalKcal = state.meals.reduce((s,m) => s + m.kcal, 0);
+  const totalProtein = state.meals.reduce((s,m) => s + m.protein, 0);
+  const remain = Math.max(0, (p.kcal||2200) - totalKcal);
+
+  const d = new Date();
+  document.getElementById('report-date-lbl').textContent = d.toLocaleDateString('pl-PL', {weekday:'long',day:'numeric',month:'long'});
+  document.getElementById('rep-kcal-big').textContent = totalKcal;
+  document.getElementById('rep-kcal-sub').textContent = 'z ' + (p.kcal||2200) + ' kcal dziennego limitu';
+  document.getElementById('rep-protein-val').textContent = totalProtein + 'g';
+  document.getElementById('rep-protein-target').textContent = (p.protein||160) + 'g';
+  document.getElementById('rep-kcal-remain').textContent = remain;
+  document.getElementById('rep-meals-count').textContent = state.meals.length;
+
+  const mealsList = document.getElementById('report-meals-list');
+  mealsList.innerHTML = state.meals.map(m => `
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:0.75rem 0;border-bottom:1px solid var(--border)">
+      <div>
+        <div style="font-size:0.9rem;font-weight:500">${m.emoji} ${escHtml(m.name)}</div>
+        <div style="font-size:0.72rem;color:var(--text3)">${m.time}</div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:0.9rem;font-weight:600;color:var(--accent);font-family:var(--mono)">${m.kcal} kcal</div>
+        <div style="font-size:0.72rem;color:var(--text2)">${m.protein}g białka</div>
+      </div>
+    </div>
+  `).join('') || '<div style="color:var(--text3);font-size:0.85rem;padding:1rem 0">Brak posiłków dzisiaj</div>';
+
+  document.getElementById('ai-report-content').style.display = 'none';
+  document.getElementById('load-report').style.display = 'none';
+  show('screen-report');
+}
+
+async function generateAIReport() {
+  const p = getProfile();
+  const totalKcal = state.meals.reduce((s,m) => s + m.kcal, 0);
+  const totalProtein = state.meals.reduce((s,m) => s + m.protein, 0);
+  const mealNames = state.meals.map(m => `${m.name} (${m.kcal} kcal, ${m.protein}g białka)`).join(', ');
+
+  document.getElementById('load-report').style.display = 'flex';
+  document.getElementById('ai-report-content').style.display = 'none';
+
+  try {
+    const prompt = `Wygeneruj krótki, przyjazny raport dzienny dla osoby o wadze ${p.weight||75}kg.
+Cel kalorii: ${p.kcal||2200} kcal, cel białka: ${p.protein||160}g.
+Spożyte dzisiaj: ${totalKcal} kcal, ${totalProtein}g białka.
+Posiłki: ${mealNames || 'brak'}.
+Napisz po polsku, max 5 zdań. Oceń czy cel został osiągnięty i daj krótką wskazówkę na resztę dnia.`;
+
+    const resp = await callGemini([{ role: 'user', parts: [{ text: prompt }] }]);
+    document.getElementById('ai-report-content').textContent = resp;
+    document.getElementById('ai-report-content').style.display = 'block';
+  } catch(e) {
+    toast('❌ ' + e.message);
+  } finally {
+    document.getElementById('load-report').style.display = 'none';
+  }
+}
+
+// ══════════════════════════════════════════
+// SETTINGS
+// ══════════════════════════════════════════
+function showSettings() {
+  const p = getProfile();
+  document.getElementById('set-weight').value = p.weight || '';
+  document.getElementById('set-kcal').value = p.kcal || '';
+  document.getElementById('set-protein').value = p.protein || '';
+  document.getElementById('set-apikey').value = p.apiKey || '';
+  checkApiStatus();
+  show('screen-settings');
+}
+
+async function checkApiStatus() {
+  const dot = document.getElementById('api-status-dot');
+  const txt = document.getElementById('api-status-text');
+  dot.className = 'status-dot';
+  txt.textContent = 'Sprawdzam...';
+  try {
+    const key = document.getElementById('set-apikey').value.trim() || getApiKey();
+    if (!key) { txt.textContent = 'Brak klucza'; return; }
+    await callGemini([{ role:'user', parts:[{text:'ping'}] }]);
+    dot.className = 'status-dot ok';
+    txt.textContent = 'Połączono ✓';
+  } catch(e) {
+    dot.className = 'status-dot err';
+    txt.textContent = 'Błąd połączenia';
+  }
+}
+
+function saveSettings() {
+  const weight = +document.getElementById('set-weight').value;
+  const kcal = +document.getElementById('set-kcal').value;
+  const protein = +document.getElementById('set-protein').value;
+  const apiKey = document.getElementById('set-apikey').value.trim();
+  if (!weight || !kcal || !protein || !apiKey) { toast('⚠️ Wypełnij wszystkie pola'); return; }
+  state.profile = { ...getProfile(), weight, kcal, protein, apiKey };
+  saveToLS();
+  initMain();
+  toast('✅ Ustawienia zapisane');
+  showMain();
+}
+
+function showMain() {
+  initMain();
+  show('screen-main');
+}
+
+function resetDay() {
+  if (!confirm('Usunąć wszystkie dzisiejsze dane?')) return;
+  state.meals = [];
+  saveToLS();
+  initMain();
+  toast('🗑️ Dane wyczyszczone');
+}
+
+// ══════════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════════
+function toast(msg) {
+  document.querySelectorAll('.toast').forEach(t => t.remove());
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2700);
+}
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js');
+}
+</script>
+
+</body>
+</html>
